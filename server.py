@@ -3,13 +3,12 @@ from flask import Flask, request, jsonify
 
 app = Flask(__name__)
 
-# Your available tokens
+# 3 Flex-Tokens: They start as None. 
+# The first HWID to use them will LOCK the token to that hardware.
 USER_DATABASE = {
-   USER_DATABASE = {
-    "TOKEN-1234-5678": {"hwid": None, "expired": False}, 
-    "TOKEN-ABCD-EFGH": {"hwid": "d24e4d31", "expired": False}, # <--- Put your HWID here
-}
-
+    "TOKEN-001": {"hwid": None, "expired": False},
+    "TOKEN-002": {"hwid": None, "expired": False},
+    "TOKEN-003": {"hwid": None, "expired": False}
 }
 
 @app.route('/authenticate', methods=['POST'])
@@ -19,16 +18,25 @@ def authenticate():
         return jsonify({"status": "error", "message": "No data"}), 400
 
     token = data.get("token")
-    
-    # STEP 1: Just check if the token exists in our list
+    user_hwid = data.get("hwid")
+
     if token not in USER_DATABASE:
-        print(f"Auth Failed: Token {token} does not exist.")
         return jsonify({"status": "error", "message": "Invalid Token"}), 401
 
-    # STEP 2: FOR TESTING - We are ignoring the HWID check entirely
-    # Once we move to production, we will put the HWID logic back.
-    print(f"Auth Success: Token {token} verified. Skipping HWID check for dev testing.")
-    return jsonify({"status": "success", "message": "Developer Access Granted"}), 200
+    user_data = USER_DATABASE[token]
+
+    # If the token is not yet bound to any HWID, bind it now
+    if user_data["hwid"] is None:
+        USER_DATABASE[token]["hwid"] = user_hwid
+        print(f"Token {token} just bound to HWID {user_hwid}")
+        return jsonify({"status": "success", "message": "Bound successfully"}), 200
+
+    # If already bound, check if the current HWID matches the stored one
+    if user_data["hwid"] == user_hwid:
+        return jsonify({"status": "success", "message": "Welcome back"}), 200
+    else:
+        print(f"Mismatch: Token {token} belongs to {user_data['hwid']}, not {user_hwid}")
+        return jsonify({"status": "error", "message": "HWID Mismatch"}), 403
 
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))
