@@ -5,8 +5,11 @@ app = Flask(__name__)
 
 # Your available tokens
 USER_DATABASE = {
+   USER_DATABASE = {
     "TOKEN-1234-5678": {"hwid": None, "expired": False}, 
-    "TOKEN-ABCD-EFGH": {"hwid": None, "expired": False},
+    "TOKEN-ABCD-EFGH": {"hwid": "d24e4d31", "expired": False}, # <--- Put your HWID here
+}
+
 }
 
 @app.route('/authenticate', methods=['POST'])
